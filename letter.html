@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hii Bubbb!</title>
+    <style>
+        :root { --cream: #fffaf0; --red: #b83a48; --green: #315f49; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 24px 16px 50px;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(255,255,255,.78) 0 2px, transparent 3px),
+                linear-gradient(145deg, #f7cbd2, #d98494);
+            background-size: 65px 65px, auto;
+            color: #49373a;
+            font-family: Georgia, "Times New Roman", serif;
+            text-align: center;
+        }
+        .music-controls { margin-bottom: 18px; color: white; }
+        .music-status { min-height: 18px; font-size: 13px; }
+        .music-btn {
+            border: 2px solid white;
+            border-radius: 999px;
+            padding: 9px 16px;
+            background: var(--cream);
+            color: var(--green);
+            font: 700 15px Georgia, serif;
+            cursor: pointer;
+        }
+        #letterPage { width: min(680px, 100%); margin: 0 auto; }
+        .letter-box {
+            position: relative;
+            transform: perspective(1000px) rotateX(1deg);
+            transform-origin: top center;
+            padding: clamp(28px, 6vw, 48px);
+            border: 8px solid #f5cbd1;
+            border-radius: 18px;
+            background: var(--cream);
+            box-shadow: 0 28px 55px rgba(20,35,27,.38), 0 8px 0 #dba9b0;
+        }
+        .letter-box::before {
+            content: "❄";
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            color: #8cb0a0;
+            font-size: 26px;
+        }
+        .letter-box h2 { margin-top: 0; color: var(--red); font-size: 34px; }
+        .letter-box p { line-height: 1.65; text-align: justify; }
+        .letter-box p:nth-of-type(5),
+        .letter-box p:nth-of-type(6) { text-align: right; }
+        .back-button {
+            display: inline-block;
+            margin-top: 24px;
+            padding: 12px 22px;
+            border-radius: 999px;
+            background: var(--cream);
+            color: var(--green);
+            text-decoration: none;
+            font-weight: 700;
+            box-shadow: 0 7px 0 #d3c3ad, 0 12px 24px rgba(20,35,27,.22);
+        }
+        .back-button:active { transform: translateY(5px); box-shadow: 0 2px 0 #d3c3ad; }
+        @media (prefers-reduced-motion: reduce) { .letter-box { transform: none; } }
+    </style>
+</head>
+<body>
+    <div id="letterPage">
+        <div class="music-controls">
+            <audio id="christmasMusic" loop preload="auto" autoplay muted playsinline><source src="christmas-music.mp3" type="audio/mpeg"></audio>
+            <button id="musicButton" class="music-btn" type="button">🎵 Click to Play!</button>
+            <p id="musicStatus" class="music-status" role="status"></p>
+        </div>
+        <div class="letter-box">
+            <h2>Merry Christmas Babyy!</h2>
+            <p>My Dearest Lebleb,</p>
+            <p>
+                Haiii!! Omg first time ko gumawa, hindi rin ako maalam T_T.
+            </p>
+            <p>
+                Eniiiweyyy, it's our first christmas tgt, mahal ko! I just want you to know how thankful I am to have you.
+                I cherished our every single moments - our laughter, random galas, chikahans, and even our normal days tgt.
+                You are the best gift I could ever receive. Wala na akong masasabi sayo kundi thank you.
+                Thank you for loving me, taking care of me, and staying with me through everything.
+            </p>
+            <p>I hope we get to celebrate many more christmases tgt. I love you so suar muchieee, mwaaa❤️</p>
+            <p>— Yours truly,</p>
+            <p>Klowii💋</p>
+        </div>
+        <a id="backButton" href="index.html" class="back-button">⬅ Go Back</a>
+    </div>
+    <script>
+        const music = document.getElementById('christmasMusic');
+        const musicButton = document.getElementById('musicButton');
+        const musicStatus = document.getElementById('musicStatus');
+        music.addEventListener('error', () => musicStatus.textContent = 'Christmas music could not be loaded.');
+        musicButton.addEventListener('click', async () => {
+            try {
+                if (music.muted) {
+                    music.muted = false;
+                    await music.play();
+                    musicButton.textContent = '⏸ Pause Music';
+                    musicStatus.textContent = 'Music is playing.';
+                    syncChannel?.postMessage({ type: 'play', time: music.currentTime });
+                    return;
+                }
+                if (music.paused) {
+                    await music.play();
+                    musicButton.textContent = '⏸ Pause Music';
+                    musicStatus.textContent = 'Music is playing.';
+                    syncChannel?.postMessage({ type: 'play', time: music.currentTime });
+                } else {
+                    music.pause();
+                    musicButton.textContent = '🎵 Click to Play!';
+                    musicStatus.textContent = 'Music is paused.';
+                    syncChannel?.postMessage({ type: 'pause', time: music.currentTime });
+                }
+            } catch (error) {
+                musicStatus.textContent = 'Music could not play. Try the local server or check the MP3 file.';
+            }
+        });
+        const syncChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('christmas-surprise-music') : null;
+        syncChannel?.addEventListener('message', async (event) => {
+            const command = event.data;
+            if (!command) return;
+            if (Number.isFinite(command.time) && Math.abs(music.currentTime - command.time) > 1.5) music.currentTime = command.time;
+            if (command.type === 'play' && music.paused) { try { await music.play(); } catch {} }
+            if (command.type === 'pause' && !music.paused) music.pause();
+        });
+
+        async function startAutomatically() {
+            try {
+                await music.play();
+                musicStatus.textContent = music.muted ? 'Music started (tap for sound).' : 'Music is playing.';
+            } catch (error) {
+                musicStatus.textContent = 'Press play to start the music.';
+            }
+        }
+        function enableSound(event) {
+            if (event?.target?.closest?.('#musicButton')) return;
+            music.muted = false;
+            music.play().then(() => {
+                musicButton.textContent = '⏸ Pause Music';
+                musicStatus.textContent = 'Music is playing.';
+            }).catch(() => {});
+        }
+        startAutomatically();
+        ['pointerdown', 'keydown'].forEach((eventName) => {
+            document.addEventListener(eventName, enableSound, { once: true, capture: true });
+        });
+    </script>
+</body>
+</html>
